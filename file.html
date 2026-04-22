@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌊 상어 팀 플래너</title>
+    <style>
+        :root {
+            --ocean-light: #48cae4;
+            --ocean-mid: #0096c7;
+            --ocean-dark: #023e8a;
+            --bubble-color: rgba(255, 255, 255, 0.6);
+            --glass-bg: rgba(255, 255, 255, 0.2);
+            --glass-border: rgba(255, 255, 255, 0.3);
+            --event-bg: #caf0f8;
+            --event-text: #03045e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--ocean-light), var(--ocean-dark));
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            color: #333;
+        }
+
+        /* 배경 애니메이션 (수영하는 상어) */
+        .shark {
+            position: absolute;
+            font-size: 3rem;
+            z-index: 0;
+            opacity: 0.8;
+            user-select: none;
+        }
+
+        .shark1 { animation: swimRight 15s linear infinite; top: 15%; left: -10%; transform: scaleX(-1); font-size: 4rem; }
+        .shark2 { animation: swimLeft 25s linear infinite; top: 60%; right: -10%; font-size: 5rem; }
+        .shark3 { animation: swimRight 20s linear infinite; top: 80%; left: -10%; transform: scaleX(-1); font-size: 3.5rem; opacity: 0.5; }
+
+        @keyframes swimRight {
+            0% { left: -10%; transform: translateY(0) scaleX(-1); }
+            50% { transform: translateY(-20px) scaleX(-1); }
+            100% { left: 110%; transform: translateY(0) scaleX(-1); }
+        }
+
+        @keyframes swimLeft {
+            0% { right: -10%; transform: translateY(0); }
+            50% { transform: translateY(30px); }
+            100% { right: 110%; transform: translateY(0); }
+        }
+
+        /* 물방울 애니메이션 */
+        .bubble {
+            position: absolute;
+            bottom: -20px;
+            background: var(--bubble-color);
+            border-radius: 50%;
+            animation: rise infinite ease-in;
+            z-index: 0;
+        }
+
+        @keyframes rise {
+            0% { transform: translateY(0) scale(1); opacity: 0.5; }
+            100% { transform: translateY(-100vh) scale(1.5); opacity: 0; }
+        }
+
+        /* 캘린더 메인 컨테이너 (글래스모피즘) */
+        .planner-container {
+            width: 90%;
+            max-width: 1000px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            z-index: 10;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            color: white;
+            text-shadow: 1px 1px 4px rgba(0,0,0,0.2);
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header button {
+            background: rgba(255,255,255,0.3);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .header button:hover {
+            background: rgba(255,255,255,0.5);
+        }
+
+        /* 달력 그리드 */
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            font-weight: bold;
+            color: white;
+            margin-bottom: 10px;
+        }
+
+        .weekdays div:first-child { color: #ff8fa3; } /* 일요일 */
+        .weekdays div:last-child { color: #8ecae6; } /* 토요일 */
+
+        .days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+        }
+
+        .day {
+            background: rgba(255, 255, 255, 0.6);
+            min-height: 100px;
+            border-radius: 10px;
+            padding: 10px;
+            cursor: pointer;
+            transition: 0.2s;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            overflow-y: auto;
+        }
+
+        .day::-webkit-scrollbar { width: 4px; }
+        .day::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 4px; }
+
+        .day:hover {
+            background: rgba(255, 255, 255, 0.9);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .day.empty {
+            background: transparent;
+            cursor: default;
+        }
+        .day.empty:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .day-number {
+            font-weight: bold;
+            align-self: flex-start;
+            margin-bottom: 5px;
+        }
+
+        .day:nth-child(7n+1) .day-number { color: #d90429; } /* 일요일 날짜 색상 */
+        .day:nth-child(7n) .day-number { color: #023e8a; } /* 토요일 날짜 색상 */
+
+        .today {
+            background: #fff;
+            border: 2px solid var(--ocean-light);
+        }
+
+        /* 일정 태그 */
+        .event {
+            background: var(--event-bg);
+            color: var(--event-text);
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            border-radius: 5px;
+            word-break: break-all;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* 모달 (일정 추가 창) */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            width: 350px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .modal h2 { margin-bottom: 15px; color: var(--ocean-dark); }
+        .modal input {
+            width: 100%; padding: 10px; margin-bottom: 15px;
+            border: 1px solid #ccc; border-radius: 5px; outline: none;
+        }
+        .modal input:focus { border-color: var(--ocean-mid); }
+        
+        .modal-buttons { display: flex; gap: 10px; }
+        .modal-buttons button {
+            flex: 1; padding: 10px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold;
+        }
+        .btn-save { background: var(--ocean-mid); color: white; }
+        .btn-close { background: #eee; color: #333; }
+
+        .event-list-modal { margin-top: 15px; max-height: 150px; overflow-y: auto; }
+        .event-item-modal { display: flex; justify-content: space-between; margin-bottom: 8px; padding: 8px; background: #f8f9fa; border-radius: 5px;}
+        .delete-btn { color: red; cursor: pointer; font-weight: bold; }
+
+    </style>
+</head>
+<body>
+
+    <!-- 헤엄치는 상어 애니메이션 -->
+    <div class="shark shark1">🦈</div>
+    <div class="shark shark2">🦈</div>
+    <div class="shark shark3">🦈</div>
+
+    <!-- 물방울 스크립트로 생성됨 -->
+    <div id="bubbles"></div>
+
+    <!-- 메인 플래너 UI -->
+    <div class="planner-container">
+        <div class="header">
+            <button id="prevBtn">◀ 이전</button>
+            <h1 id="monthYear">🌊 2026년 4월</h1>
+            <button id="nextBtn">다음 ▶</button>
+        </div>
+
+        <div class="weekdays">
+            <div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div>
+        </div>
+
+        <div class="days" id="calendarDays">
+            <!-- 날짜가 JS로 렌더링 됩니다 -->
+        </div>
+    </div>
+
+    <!-- 일정 추가 모달 -->
+    <div class="modal-overlay" id="eventModal">
+        <div class="modal">
+            <h2 id="modalDateTitle">일정 관리</h2>
+            <input type="text" id="eventInput" placeholder="기념일, 마감일, 미팅 등 입력 (예: 기획안 마감)">
+            <div class="modal-buttons">
+                <button class="btn-save" id="saveEventBtn">저장하기</button>
+                <button class="btn-close" id="closeModalBtn">닫기</button>
+            </div>
+            
+            <div class="event-list-modal" id="modalEventList">
+                <!-- 해당 날짜의 일정이 표시됨 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 날짜 변수 설정
+        let nav = 0; // 월 이동 오프셋
+        let clicked = null; // 선택한 날짜 (YYYY-MM-DD)
+        
+        // 로컬 스토리지에서 일정 불러오기 (데이터가 있으면 파싱, 없으면 빈 객체)
+        let events = localStorage.getItem('teamPlannerEvents') ? JSON.parse(localStorage.getItem('teamPlannerEvents')) : {};
+
+        const calendarDays = document.getElementById('calendarDays');
+        const monthYear = document.getElementById('monthYear');
+        const eventModal = document.getElementById('eventModal');
+        const eventInput = document.getElementById('eventInput');
+        const modalDateTitle = document.getElementById('modalDateTitle');
+        const modalEventList = document.getElementById('modalEventList');
+
+        // 물방울 생성 함수
+        function createBubbles() {
+            const bubblesContainer = document.getElementById('bubbles');
+            for(let i=0; i<15; i++) {
+                let bubble = document.createElement('div');
+                bubble.classList.add('bubble');
+                let size = Math.random() * 20 + 5 + 'px';
+                bubble.style.width = size;
+                bubble.style.height = size;
+                bubble.style.left = Math.random() * 100 + 'vw';
+                bubble.style.animationDuration = Math.random() * 3 + 4 + 's';
+                bubble.style.animationDelay = Math.random() * 5 + 's';
+                bubblesContainer.appendChild(bubble);
+            }
+        }
+
+        // 달력 렌더링 함수
+        function loadCalendar() {
+            const dt = new Date();
+            
+            // nav 변수에 따라 월 변경
+            if (nav !== 0) {
+                dt.setMonth(new Date().getMonth() + nav);
+            }
+
+            const day = dt.getDate();
+            const month = dt.getMonth();
+            const year = dt.getFullYear();
+
+            const firstDayOfMonth = new Date(year, month, 1);
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            
+            // 첫째 날의 요일 (0: 일요일, 1: 월요일 ...)
+            const dateString = firstDayOfMonth.toLocaleDateString('ko-KR', {
+                weekday: 'short',
+                year: 'numeric',
+                month: 'numeric',
+                day: 'numeric',
+            });
+            const paddingDays = firstDayOfMonth.getDay();
+
+            monthYear.innerText = `🌊 ${year}년 ${month + 1}월`;
+            calendarDays.innerHTML = '';
+
+            for (let i = 1; i <= paddingDays + daysInMonth; i++) {
+                const daySquare = document.createElement('div');
+                daySquare.classList.add('day');
+
+                // 빈 칸 처리 (이전 달 날짜 공간)
+                if (i > paddingDays) {
+                    const dayNumberStr = i - paddingDays;
+                    const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNumberStr).padStart(2, '0')}`;
+                    
+                    const dayNumber = document.createElement('div');
+                    dayNumber.classList.add('day-number');
+                    dayNumber.innerText = dayNumberStr;
+                    daySquare.appendChild(dayNumber);
+
+                    // 오늘 날짜 하이라이트
+                    if (nav === 0 && dayNumberStr === day) {
+                        daySquare.classList.add('today');
+                    }
+
+                    // 해당 날짜에 일정이 있다면 렌더링
+                    if (events[dateKey]) {
+                        events[dateKey].forEach((eventText, index) => {
+                            const eventDiv = document.createElement('div');
+                            eventDiv.classList.add('event');
+                            eventDiv.innerText = eventText;
+                            daySquare.appendChild(eventDiv);
+                        });
+                    }
+
+                    // 클릭 시 모달 열기
+                    daySquare.addEventListener('click', () => openModal(dateKey));
+
+                } else {
+                    daySquare.classList.add('empty');
+                }
+
+                calendarDays.appendChild(daySquare);
+            }
+        }
+
+        // 모달 열기
+        function openModal(dateKey) {
+            clicked = dateKey;
+            modalDateTitle.innerText = `🦈 ${dateKey} 일정`;
+            renderModalEvents();
+            eventModal.style.display = 'flex';
+            eventInput.focus();
+        }
+
+        // 모달 닫기
+        function closeModal() {
+            eventModal.style.display = 'none';
+            eventInput.value = '';
+            clicked = null;
+            loadCalendar();
+        }
+
+        // 모달 내 일정 리스트 렌더링
+        function renderModalEvents() {
+            modalEventList.innerHTML = '';
+            if (events[clicked] && events[clicked].length > 0) {
+                events[clicked].forEach((eventText, index) => {
+                    const item = document.createElement('div');
+                    item.classList.add('event-item-modal');
+                    item.innerHTML = `
+                        <span>${eventText}</span>
+                        <span class="delete-btn" onclick="deleteEvent(${index})">X</span>
+                    `;
+                    modalEventList.appendChild(item);
+                });
+            } else {
+                modalEventList.innerHTML = '<p style="color:#999; font-size:0.9rem; text-align:center;">등록된 일정이 없습니다.</p>';
+            }
+        }
+
+        // 일정 저장
+        function saveEvent() {
+            if (eventInput.value.trim()) {
+                if (!events[clicked]) {
+                    events[clicked] = [];
+                }
+                events[clicked].push(eventInput.value.trim());
+                localStorage.setItem('teamPlannerEvents', JSON.stringify(events));
+                eventInput.value = '';
+                renderModalEvents(); // 모달 바로 업데이트
+            }
+        }
+
+        // 일정 삭제
+        window.deleteEvent = function(index) {
+            events[clicked].splice(index, 1);
+            if(events[clicked].length === 0) {
+                delete events[clicked]; // 일정이 비면 키 삭제
+            }
+            localStorage.setItem('teamPlannerEvents', JSON.stringify(events));
+            renderModalEvents(); // 모달 바로 업데이트
+        }
+
+        // 이벤트 리스너 설정
+        document.getElementById('nextBtn').addEventListener('click', () => { nav++; loadCalendar(); });
+        document.getElementById('prevBtn').addEventListener('click', () => { nav--; loadCalendar(); });
+        document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+        document.getElementById('saveEventBtn').addEventListener('click', saveEvent);
+        
+        // 모달 바깥 클릭 시 닫기
+        window.addEventListener('click', (e) => {
+            if (e.target === eventModal) closeModal();
+        });
+
+        // 엔터키로 저장 지원
+        eventInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') saveEvent();
+        });
+
+        // 초기화 실행
+        createBubbles();
+        loadCalendar();
+    </script>
+</body>
+</html>
